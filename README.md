@@ -1,4 +1,4 @@
-# Mobility Trends to Decipher COVID-19 Cases in Australia
+# Mobility Trends during COVID-19 Cases in Australia
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Pandas](https://img.shields.io/badge/Pandas-150458?logo=pandas&logoColor=white)
