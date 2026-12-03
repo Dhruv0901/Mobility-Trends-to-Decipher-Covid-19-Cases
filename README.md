@@ -12,7 +12,7 @@ How did Australians change where they went as COVID-19 waves arrived, and did st
 
 **[Open the live dashboard](https://dhruv0901.github.io/Mobility-Trends-to-Decipher-Covid-19-Cases/)**
 
-A web version of my three-page Power BI report (`VIS_3.pbix`), with the same pages, layout, theme and visuals. Switch pages with the tabs, filter by year with the slicers, hover for exact values, and click a state on the first page to cross-highlight it. Click any preview below to open that page.
+A web version of my three-page Power BI report (`VIS_3.pbix`), with the same pages, layout, theme and visuals. Switch pages with the tabs, filter by year with the slicers, hover for exact values, and click a state on the first page to cross-highlight it. The screenshots below are taken straight from the Power BI report; click one to open that page in the live dashboard.
 
 **HOD NT**: Northern Territory overview for the Head of Department
 
