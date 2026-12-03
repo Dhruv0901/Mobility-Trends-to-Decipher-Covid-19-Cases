@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobility Trends & COVID-19 Cases in Australia</title>
+<meta name="description" content="Interactive web version of a Power BI report exploring how mobility trends relate to COVID-19 cases across Australian states, 2020 to 2022.">
+<style>
+/* Mirrors the original Power BI report (VIS_3.pbix): default CY24SU02 theme,
+   Segoe UI, white 1280x720 pages on a grey workspace, page tabs underneath,
+   visuals placed at the same positions as in the .pbix file. */
+:root{
+  color-scheme:light;
+  --ws:#eaeaea; --page:#ffffff; --ink:#252423; --ink2:#605e5c; --line:#e1dfdd;
+  --c1:#118dff; --c2:#12239e; --c3:#e66c37; --red:#d64550; --good:#1aab40;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ws);color:var(--ink);font:14px/1.45 "Segoe UI","Segoe UI Web",wf_segoe-ui_normal,"Helvetica Neue",Helvetica,Arial,sans-serif}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top .in{max-width:1328px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:20px;font-weight:600;margin:0}
+.top p{margin:2px 0 0;color:var(--ink2);font-size:13px;max-width:760px}
+.top a{color:var(--c1);font-size:13px;text-decoration:none;white-space:nowrap}
+.top a:hover{text-decoration:underline}
+.ws{max-width:1328px;margin:0 auto;padding:24px}
+.canvas{position:relative;width:100%;aspect-ratio:16/9;background:var(--page);box-shadow:0 1.6px 3.6px rgba(0,0,0,.13),0 .3px .9px rgba(0,0,0,.11)}
+.pg{position:absolute;inset:0;display:none}
+.pg.on{display:block}
+.v{position:absolute;display:flex;flex-direction:column;padding:4px 6px}
+.vt{font-size:14px;font-weight:600;color:var(--ink);line-height:1.25;padding:2px 2px 0}
+.vt.c{text-align:center}
+.plot{flex:1;min-height:0}
+.tb{justify-content:center}
+.big{font-size:clamp(15px,2.2vw,30px);line-height:1.2;justify-content:flex-start;padding-top:12px}
+.big b{display:block;font-weight:700}
+.big span{display:block;text-align:center}
+.note{font-size:clamp(11px,1.4vw,18px);text-align:center}
+.red{color:var(--red);font-size:clamp(11px,1.25vw,16px)}
+.cap{font-size:clamp(10px,1vw,13px);color:var(--ink)}
+.lbl{font-size:clamp(10px,1vw,13px);color:var(--ink);text-align:center;justify-content:center}
+/* KPI visual */
+.kpi{text-align:center}
+.kpi .n{font-size:clamp(18px,2.6vw,34px);font-weight:400;margin-top:4px;color:var(--good)}
+.kpi .g{font-size:clamp(10px,.95vw,12px);color:var(--ink2)}
+/* Basic list slicer */
+.sl{font-size:clamp(11px,1vw,13px);overflow:auto;padding:6px 8px}
+.sl .h{font-size:12px;color:var(--ink2);margin-bottom:2px}
+.sl label{display:flex;align-items:center;gap:8px;padding:2px 0;cursor:pointer;white-space:nowrap}
+.sl input{appearance:none;width:14px;height:14px;border:1px solid #605e5c;border-radius:2px;margin:0;display:grid;place-content:center;flex:none;cursor:pointer}
+.sl input:checked{background:#252423;border-color:#252423}
+.sl input:checked::after{content:"";width:7px;height:4px;border:solid #fff;border-width:0 0 1.5px 1.5px;transform:translateY(-1px) rotate(-45deg)}
+.sl input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+/* page tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px}
+.tabs button{font:inherit;font-size:13px;color:var(--ink2);background:#f3f2f1;border:0;border-bottom:3px solid transparent;padding:8px 16px;cursor:pointer;min-height:40px}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);font-weight:600;border-bottom-color:var(--c1)}
+.tabs button:focus-visible{outline:2px solid var(--c1)}
+.hint{color:var(--ink2);font-size:12px;margin:10px 2px 0}
+footer{color:var(--ink2);font-size:12px;margin-top:18px}
+footer a{color:var(--c1)}
+@media (max-width:900px){
+  .canvas{aspect-ratio:auto;padding:8px 0}
+  .pg{position:static}
+  .pg.on{display:flex;flex-direction:column}
+  .v{position:static;width:auto!important;height:auto!important;padding:8px 12px}
+  .v .plot{height:300px;flex:none}
+  .big{font-size:22px}.note{font-size:15px}.red{font-size:14px}
+  .kpi .plot{height:120px}
+  .ws{padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div>
+    <h1>Mobility Trends to Decipher COVID-19 Cases in Australia</h1>
+    <p>Interactive web version of my Power BI report. Switch pages with the tabs under the report, tick years in the slicers, hover for details, and click a state on the first page to cross-highlight it.</p>
+  </div>
+  <a href="https://github.com/Dhruv0901/Mobility-Trends-to-Decipher-Covid-19-Cases">View source on GitHub</a>
+</div></div>
+
+<div class="ws">
+<div class="canvas" id="canvas">
+
+  <!-- Page 1: HOD NT -->
+  <section class="pg" id="p1" aria-label="HOD NT">
+    <div class="v" style="left:1.02%;top:2.78%;width:45%;height:41.25%"><div class="plot" id="p1scatter"></div></div>
+    <div class="v" style="left:1.02%;top:52.36%;width:45%;height:41.25%"><div class="plot" id="p1combo"></div></div>
+    <div class="v" style="left:49.92%;top:52.36%;width:45%;height:41.25%"><div class="plot" id="p1bar"></div></div>
+    <div class="v tb big" style="left:47.58%;top:2.78%;width:23.67%;height:19%"><b>Total Population</b><span>250,149</span></div>
+    <div class="v tb big" style="left:72.42%;top:2.78%;width:25.16%;height:19%"><b>Total Covid Cases</b><span id="p1cases"></span></div>
+    <div class="v tb red" style="left:47.58%;top:22.36%;width:51.56%;height:6%" id="p1red"></div>
+    <div class="v tb note" style="left:47.58%;top:29.58%;width:52.42%;height:12%" id="p1note"></div>
+  </section>
+
+  <!-- Page 2: Health Department -->
+  <section class="pg" id="p2" aria-label="Health Department">
+    <div class="v" style="left:3.13%;top:5.14%;width:36.8%;height:42.22%"><div class="plot" id="p2scatter"></div></div>
+    <div class="v" style="left:46.95%;top:5.28%;width:35%;height:42.22%"><div class="plot" id="p2alice"></div></div>
+    <div class="v lbl" style="left:57%;top:47.36%;width:16%;height:4.44%">Alice Springs Town Council</div>
+    <div class="v kpi" style="left:82.5%;top:5.28%;width:17.42%;height:37.5%"><div class="vt c">Covid 19 and Retail Co-Relation</div><div class="n" id="k1n"></div><div class="g" id="k1g"></div><div class="plot" id="k1t"></div></div>
+    <div class="v" style="left:11.33%;top:53.47%;width:36.72%;height:44%"><div class="vt">Co-relation of residential change and Covid-19 cases</div><div class="plot" id="p2line"></div></div>
+    <div class="v sl" style="left:0;top:72.5%;width:11.33%;height:19.58%" id="p2sl1"></div>
+    <div class="v" style="left:48.13%;top:51.39%;width:35%;height:42.22%"><div class="plot" id="p2darwin"></div></div>
+    <div class="v lbl" style="left:59%;top:93.75%;width:14%;height:4.44%">City of Darwin</div>
+    <div class="v kpi" style="left:83.75%;top:42.64%;width:16.17%;height:37.64%"><div class="vt c">Covid 19 and Councils with Airport (Northern Territory)</div><div class="n" id="k2n"></div><div class="g" id="k2g"></div><div class="plot" id="k2t"></div></div>
+    <div class="v sl" style="left:84.84%;top:81%;width:15.08%;height:18%" id="p2sl2"></div>
+  </section>
+
+  <!-- Page 3: Department of Tourism and Sport (NSW) -->
+  <section class="pg" id="p3" aria-label="Department of Tourism and Sport (NSW)">
+    <div class="v" style="left:.78%;top:0;width:47.42%;height:42.92%"><div class="vt">No of Covid-19 cases to No of Residents Returning</div><div class="plot" id="p3res"></div></div>
+    <div class="v" style="left:53.91%;top:0;width:46.09%;height:42.78%"><div class="vt">No of Covid-19 cases to No of short-term visitors</div><div class="plot" id="p3vis"></div></div>
+    <div class="v" style="left:.78%;top:42.78%;width:42.81%;height:36%"><div class="vt c">Co-relation of residential changes with Covid-19 cases in councils with the presence of international airports</div><div class="plot" id="p3funnel"></div></div>
+    <div class="v tb cap" style="left:51.02%;top:45.14%;width:30.16%;height:13%" id="p3narr"></div>
+    <div class="v kpi" style="left:81.25%;top:42.78%;width:17.42%;height:37.5%"><div class="vt c">Covid 19 and Residential Co-Relation</div><div class="n" id="k3n"></div><div class="g" id="k3g"></div><div class="plot" id="k3t"></div></div>
+    <div class="v" style="left:44.3%;top:59.72%;width:35.63%;height:38%"><div class="plot" id="p3map"></div></div>
+    <div class="v sl" style="left:0;top:79.72%;width:16.25%;height:19.58%" id="p3sl1"></div>
+    <div class="v tb cap" style="left:16.25%;top:82.64%;width:28%;height:10%">Co-relation of major councils that have a presence of an international airport with the residential mobility change.</div>
+    <div class="v sl" style="left:84.84%;top:81%;width:15.08%;height:18%" id="p3sl2"></div>
+  </section>
+</div>
+
+<div class="tabs" role="tablist" id="tabs"></div>
+<p class="hint">Built from the same datasets as the original <code>VIS_3.pbix</code>. Mobility values are monthly averages of Google's % change from the pre-pandemic baseline.</p>
+<footer>Data: Google COVID-19 Community Mobility Reports (Australia), Australian COVID-19 case counts by state, ABS overseas arrivals. · <a href="https://github.com/Dhruv0901/Mobility-Trends-to-Decipher-Covid-19-Cases">GitHub repository</a></footer>
+</div>
+
+<script src="plotly.min.js"></script>
+<script>
+{
+const D = __DATA__;
+const ST = Object.keys(D.states);
+const ABBR = {'Australian Capital Territory':'ACT','New South Wales':'NSW','Northern Territory':'NT','Queensland':'QLD','South Australia':'SA','Tasmania':'TAS','Victoria':'VIC','Western Australia':'WA'};
+// Power BI default theme (CY24SU02) data colours, in theme order
+const THEME = ['#118DFF','#12239E','#E66C37','#6B007B','#E044A7','#744EC2','#D9B300','#D64550'];
+const SC = Object.fromEntries(ST.map((s,i)=>[s,THEME[i]]));
+const C1='#118DFF', INK='#252423', INK2='#605E5C', GOOD='#1AAB40';
+const FONT='"Segoe UI","Segoe UI Web",wf_segoe-ui_normal,"Helvetica Neue",Helvetica,Arial,sans-serif';
+const CFG={displayModeBar:false,responsive:true,topojsonURL:'topojson/'};
+const YEARS=['2020','2021','2022'];
+// slicer state (defaults match the saved .pbix: Health page filtered to 2021, Tourism page to 2020)
+const sel={p2a:new Set(['2021']),p2b:new Set(YEARS),p3a:new Set(['2020']),p3b:new Set(['2020'])};
+let hl=null; // cross-highlighted state on page 1
+
+const fmt=n=>Math.round(n).toLocaleString('en-AU');
+const short=n=>{const a=Math.abs(n);return a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n));};
+const pct=v=>(v>0?'+':'')+v.toFixed(1)+'%';
+const mean=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;};
+const mLab=m=>new Date(m+'-01T00:00:00').toLocaleDateString('en-AU',{month:'short',year:'numeric'});
+const idx=set=>D.months.map((m,i)=>i).filter(i=>set.has(D.months[i].slice(0,4)));
+const op=s=>hl&&hl!==s?0.4:1;
+
+function L(extra={}){
+  const ax=()=>({showgrid:false,zeroline:false,linecolor:'rgba(0,0,0,0)',tickfont:{color:INK2,size:11},title:{font:{color:INK2,size:12}},automargin:true});
+  const base={paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:FONT,size:11,color:INK2},
+    margin:{l:8,r:8,t:8,b:8},showlegend:false,hoverlabel:{bgcolor:'#fff',bordercolor:'#c8c6c4',font:{family:FONT,color:INK,size:12}},
+    xaxis:ax(),yaxis:ax()};
+  for(const k in extra){ base[k]=(k==='xaxis'||k==='yaxis')?Object.assign(base[k],extra[k]):extra[k]; }
+  return base;
+}
+const plot=(id,t,l)=>Plotly.react(id,t,l,CFG);
+
+/* ---------- slicers ---------- */
+function slicer(id,key,title,onchg){
+  const el=document.getElementById(id);
+  const draw=()=>{
+    const all=YEARS.every(y=>sel[key].has(y));
+    el.innerHTML='<div class="h">'+title+'</div>'+
+      '<label><input type="checkbox" data-y="all" '+(all?'checked':'')+'> Select all</label>'+
+      YEARS.map(y=>'<label><input type="checkbox" data-y="'+y+'" '+(sel[key].has(y)?'checked':'')+'> '+y+'</label>').join('');
+  };
+  el.addEventListener('change',e=>{
+    const y=e.target.dataset.y;
+    if(y==='all'){ if(e.target.checked) YEARS.forEach(v=>sel[key].add(v)); else sel[key].clear(); }
+    else { e.target.checked?sel[key].add(y):sel[key].delete(y); }
+    if(!sel[key].size) YEARS.forEach(v=>sel[key].add(v)); // nothing ticked = no filter, like Power BI
+    draw(); onchg();
+  });
+  draw();
+}
+
+/* ---------- KPI visual ---------- */
+function kpi(n,g,t,value,goalText,trendY,trendX){
+  document.getElementById(n).textContent=value;
+  document.getElementById(g).textContent=goalText;
+  plot(t,[{type:'scatter',mode:'lines',x:trendX,y:trendY,fill:'tozeroy',line:{color:GOOD,width:1.5},fillcolor:'rgba(26,171,64,.18)',
+    hovertemplate:'%{x}: %{y:,.1f}<extra></extra>'}],
+    L({xaxis:{visible:false},yaxis:{visible:false},margin:{l:0,r:0,t:4,b:0}}));
+}
+
+/* ---------- Page 1: HOD NT (all time, cross-highlight by clicking a state) ---------- */
+function page1(){
+  const all=D.months.map((m,i)=>i);
+  const rows=ST.map(s=>({s,a:ABBR[s],cases:all.reduce((t,i)=>t+D.states[s].cases[i],0),
+    groc:mean(D.states[s].grocery_and_pharmacy),parks:mean(D.states[s].parks),retail:mean(D.states[s].retail_and_recreation)}));
+  const nt=rows.find(r=>r.a==='NT');
+  document.getElementById('p1cases').textContent=fmt(nt.cases);
+  const work=ST.map(s=>({s,v:mean(D.states[s].workplaces)})).sort((a,b)=>b.v-a.v);
+  document.getElementById('p1red').textContent='Mobility in Workplaces averaged '+pct(work[0].v)+' vs baseline in the '+work[0].s+', the highest in the country';
+  const share=nt.cases/250149;
+  document.getElementById('p1note').textContent='Roughly '+(share>.36?'two in five':'one in three')+' individuals in the Northern Territory experienced COVID-19 ('+(share*100).toFixed(0)+'% of the population)';
+
+  let l=L({hovermode:'closest'}); l.xaxis.title.text='Mobility in Grocery and Pharmacy Locations'; l.yaxis.title.text='Covid Cases'; l.yaxis.tickformat='~s'; l.xaxis.ticksuffix='%';
+  plot('p1scatter',[{type:'scatter',mode:'markers+text',x:rows.map(r=>r.groc),y:rows.map(r=>r.cases),text:rows.map(r=>r.a),customdata:rows.map(r=>r.s),textposition:'top center',
+    textfont:{color:INK2,size:11},marker:{size:10,color:C1,opacity:rows.map(r=>op(r.s))},cliponaxis:false,
+    hovertemplate:'<b>%{customdata}</b><br>Grocery & pharmacy: %{x:+.1f}%<br>Covid cases: %{y:,}<extra></extra>'}],l);
+
+  l=L({bargap:.3}); l.yaxis.title.text='Mobility in Parks'; l.yaxis.ticksuffix='%'; l.yaxis.zeroline=true; l.yaxis.zerolinecolor='#c8c6c4';
+  plot('p1combo',[{type:'bar',x:rows.map(r=>r.a),y:rows.map(r=>r.parks),customdata:rows.map(r=>[r.s,r.cases]),marker:{color:C1,opacity:rows.map(r=>op(r.s))},
+    hovertemplate:'<b>%{customdata[0]}</b><br>Parks: %{y:+.1f}%<br>Covid cases: %{customdata[1]:,}<extra></extra>'}],l);
+
+  const br=[...rows].sort((a,b)=>a.retail-b.retail);
+  l=L({bargap:.3}); l.xaxis.title.text='Mobility in Retail and Recreation Locations'; l.xaxis.ticksuffix='%'; l.xaxis.zeroline=true; l.xaxis.zerolinecolor='#c8c6c4';
+  plot('p1bar',[{type:'bar',orientation:'h',y:br.map(r=>r.s),x:br.map(r=>r.retail),customdata:br.map(r=>r.s),marker:{color:C1,opacity:br.map(r=>op(r.s))},
+    hovertemplate:'<b>%{customdata}</b><br>Retail & recreation: %{x:+.1f}%<extra></extra>'}],l);
+  if(!page1.bound){ page1.bound=true; ['p1scatter','p1combo','p1bar'].forEach(id=>document.getElementById(id).on('plotly_click',crossHighlight)); }
+}
+function crossHighlight(e){ const p=e.points[0]; const s=Array.isArray(p.customdata)?p.customdata[0]:p.customdata; hl=(hl===s)?null:s; page1(); }
+
+/* ---------- Page 2: Health Department ---------- */
+function regress(x,y){ const n=x.length; if(n<2) return null; const mx=mean(x),my=mean(y); let a=0,b=0; for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;} const k=b?a/b:0; return [k,my-k*mx]; }
+function page2(){
+  const ia=idx(sel.p2a), ib=idx(sel.p2b);
+  const tr=[], X=[], Y=[];
+  ST.forEach(s=>{ const pts=ia.filter(i=>D.states[s].grocery_and_pharmacy[i]!=null);
+    pts.forEach(i=>{X.push(D.states[s].grocery_and_pharmacy[i]);Y.push(D.states[s].cases[i]);});
+    tr.push({type:'scatter',mode:'markers',name:s,x:pts.map(i=>D.states[s].grocery_and_pharmacy[i]),y:pts.map(i=>D.states[s].cases[i]),text:pts.map(i=>mLab(D.months[i])),
+      marker:{size:8,color:SC[s]},hovertemplate:'<b>'+s+'</b> · %{text}<br>Grocery & pharmacy: %{x:+.1f}%<br>Covid cases: %{y:,}<extra></extra>'}); });
+  const r=regress(X,Y);
+  if(r){ const x0=Math.min(...X),x1=Math.max(...X); tr.push({type:'scatter',mode:'lines',x:[x0,x1],y:[r[1]+r[0]*x0,r[1]+r[0]*x1],line:{color:INK2,width:1.5,dash:'dash'},hoverinfo:'skip',name:'Trend line'}); }
+  let l=L({hovermode:'closest'}); l.xaxis.title.text='Grocery and Pharmacy Mobility Trends'; l.xaxis.ticksuffix='%'; l.yaxis.title.text='Covid Cases'; l.yaxis.tickformat='~s'; l.yaxis.showgrid=true; l.yaxis.gridcolor='#edebe9';
+  plot('p2scatter',tr,l);
+
+  const council=(id,name)=>{
+    const c=D.councils['Northern Territory'][name], pts=ib.filter(i=>c.retail_and_recreation[i]!=null);
+    const x=pts.map(i=>D.months[i]+'-15'), y=pts.map(i=>c.retail_and_recreation[i]);
+    const t=[{type:'bar',x,y,marker:{color:C1},hovertemplate:'%{x|%b %Y}<br>Retail Trends: %{y:+.1f}%<extra>'+name+'</extra>'}];
+    const rr=regress(pts.map((_,k)=>k),y); if(rr) t.push({type:'scatter',mode:'lines',x:[x[0],x[x.length-1]],y:[rr[1],rr[1]+rr[0]*(y.length-1)],line:{color:INK2,width:1.5,dash:'dash'},hoverinfo:'skip'});
+    const lc=L({bargap:.25}); lc.yaxis.visible=false; lc.xaxis.tickformat='%b %y';
+    plot(id,t,lc);
+  };
+  council('p2alice','Alice Springs Town Council'); council('p2darwin','City of Darwin');
+
+  const m=ia.map(i=>D.months[i]+'-15');
+  const cases=ia.map(i=>ST.reduce((t,s)=>t+D.states[s].cases[i],0));
+  const res=ia.map(i=>mean(ST.map(s=>D.states[s].residential[i])));
+  l=L({showlegend:true,legend:{orientation:'h',x:0,y:1.14,font:{color:INK,size:11}},hovermode:'x unified',margin:{l:8,r:8,t:22,b:8}});
+  l.yaxis.domain=[.55,1]; l.yaxis.tickformat='~s'; l.yaxis2={domain:[0,.45],ticksuffix:'%',tickfont:{color:INK2,size:11},showgrid:false,zeroline:true,zerolinecolor:'#c8c6c4',automargin:true};
+  l.xaxis.anchor='y2'; l.xaxis.tickformat='%b %y';
+  plot('p2line',[
+    {type:'scatter',mode:'lines',name:'Covid cases',x:m,y:cases,line:{color:C1,width:2},hovertemplate:'%{y:,}'},
+    {type:'scatter',mode:'lines',name:'Residential change',x:m,y:res,yaxis:'y2',line:{color:'#12239E',width:2},hovertemplate:'%{y:+.1f}%'}],l);
+
+  const casesBy=ST.map(s=>ia.reduce((t,i)=>t+D.states[s].cases[i],0));
+  kpi('k1n','k1g','k1t',short(casesBy.reduce((a,b)=>a+b,0)),'Covid cases · Retail change: '+pct(mean(ST.map(s=>mean(ia.map(i=>D.states[s].retail_and_recreation[i]))))),casesBy,ST.map(s=>ABBR[s]));
+  const ntc=D.councils['Northern Territory'], cs=Object.keys(ntc);
+  const rv=mean(cs.flatMap(c=>ib.map(i=>ntc[c].retail_and_recreation[i]))), resv=mean(cs.flatMap(c=>ib.map(i=>ntc[c].residential[i])));
+  const ks=Object.keys(D.councils);
+  kpi('k2n','k2g','k2t',pct(rv),'Retail change · Residential change: '+pct(resv),ks.map(s=>mean(Object.values(D.councils[s]).flatMap(c=>ib.map(i=>c.retail_and_recreation[i])))),ks.map(s=>ABBR[s]));
+}
+
+/* ---------- Page 3: Department of Tourism and Sport (NSW) ---------- */
+const GEO={'Ballina Shire':[-28.87,153.56],'City of Albury':[-36.08,146.92],'City of Sydney':[-33.87,151.21],'City of Wollongong':[-34.42,150.89],'Dubbo City Council':[-32.25,148.6],'Port Macquarie-Hastings Council':[-31.43,152.91],'Tamworth Regional Council':[-31.09,150.93],'Wagga Wagga City Council':[-35.12,147.37],
+'Alice Springs Town Council':[-23.7,133.88],'City of Darwin':[-12.46,130.84],
+'Brisbane City':[-27.47,153.03],'Bundaberg Regional':[-24.87,152.35],'Cairns Regional':[-16.92,145.77],'City of Gold Coast':[-28.02,153.4],'Gladstone Regional':[-23.84,151.26],'Mackay Regional':[-21.14,149.19],'Mount Isa City':[-20.73,139.49],'Rockhampton Regional':[-23.38,150.51],'Sunshine Coast Regional':[-26.65,153.07],'Toowoomba Regional':[-27.56,151.95],'Townsville City':[-19.26,146.82],'Whitsunday Regional':[-20.27,148.72],
+'Adelaide City Council':[-34.93,138.6],'City of Mount Gambier':[-37.83,140.78],'City of Port Lincoln':[-34.73,135.86],'City of West Torrens':[-34.94,138.55],'City of Whyalla':[-33.03,137.58],'Port Augusta City Council':[-32.49,137.77],
+'City of Burnie':[-41.05,145.91],'City of Devonport':[-41.18,146.35],'City of Hobart':[-42.88,147.33],'Waratah-Wynyard Council':[-41,145.73],
+'City of Ballarat':[-37.56,143.85],'City of Greater Dandenong':[-37.99,145.21],'City of Hume':[-37.6,144.93],'City of Melbourne':[-37.81,144.96],'City of Warrnambool':[-38.38,142.48],'Greater Geelong City':[-38.15,144.36],'Latrobe City':[-38.23,146.4],'Mildura Rural City':[-34.19,142.16],'Wangaratta Rural City':[-36.36,146.31],
+'City of Albany':[-35.02,117.88],'City of Busselton':[-33.65,115.35],'City of Greater Geraldton':[-28.78,114.61],'City of Kalgoorlie-Boulder':[-30.75,121.47],'City of Karratha':[-20.74,116.85],'City of Perth':[-31.95,115.86],'Shire of Ashburton':[-22.69,117.79],'Shire of Broome':[-17.96,122.24],'Shire of East Pilbara':[-23.36,119.73],'Shire of Esperance':[-33.86,121.89],'Town of Port Hedland':[-20.31,118.6]};
+
+function page3(){
+  const T=D.travel, tset=sel.p3a, ti=T.months.map((m,i)=>i).filter(i=>tset.has(T.months[i].slice(0,4)));
+  const area=(id,aName,a,bName,b)=>{
+    const x=ti.map(i=>T.months[i]+'-01');
+    const l=L({showlegend:true,legend:{orientation:'h',x:0,y:1.16,font:{color:INK,size:11}},hovermode:'x unified',margin:{l:8,r:8,t:24,b:8}});
+    l.yaxis.domain=[.52,1]; l.yaxis.tickformat='~s'; l.yaxis2={domain:[0,.44],tickformat:'~s',tickfont:{color:INK2,size:11},showgrid:false,zeroline:false,automargin:true};
+    l.xaxis.anchor='y2'; l.xaxis.tickformat='%b %y';
+    plot(id,[
+      {type:'scatter',mode:'lines',name:aName,x,y:ti.map(i=>a[i]),fill:'tozeroy',line:{color:C1,width:2},fillcolor:'rgba(17,141,255,.25)',hovertemplate:'%{y:,}'},
+      {type:'scatter',mode:'lines',name:bName,x,y:ti.map(i=>b[i]),yaxis:'y2',fill:'tozeroy',line:{color:'#12239E',width:2},fillcolor:'rgba(18,35,158,.22)',hovertemplate:'%{y:,}'}],l);
+  };
+  area('p3res','NSW residents returning',T.residents['New South Wales'],'NSW Covid cases',T.res_cases['New South Wales']);
+  area('p3vis','Short-term visitors',T.visitors,'Covid cases',T.visitor_cases);
+
+  const f=ti[0], z=ti[ti.length-1], ch=a=>((a[z]-a[f])/Math.max(a[f],1)*100);
+  document.getElementById('p3narr').textContent='From '+mLab(T.months[f])+' to '+mLab(T.months[z])+', Covid cases in the short-term visitor data changed by '+pct(ch(T.visitor_cases)).replace(/\.\d%/,'%')+', compared with '+pct(ch(T.res_cases['New South Wales'])).replace(/\.\d%/,'%')+' in the residents returning data, while short-term visitor arrivals changed by '+pct(ch(T.visitors)).replace(/\.\d%/,'%')+'.';
+
+  const ib=idx(sel.p3a);
+  const rows=Object.entries(D.councils).flatMap(([s,o])=>Object.entries(o).map(([c,v])=>({c,s,v:mean(ib.map(i=>v.residential[i]))}))).filter(r=>r.v!=null).sort((a,b)=>b.v-a.v);
+  const top=rows.slice(0,8);
+  plot('p3funnel',[{type:'funnel',y:top.map(r=>r.c),x:top.map(r=>Math.max(r.v,0.1)),customdata:top.map(r=>[r.s,r.v]),marker:{color:C1},connector:{fillcolor:'#e8f3ff',line:{width:0}},
+    textinfo:'text',text:top.map(r=>pct(r.v)),textposition:'inside',textfont:{color:'#fff',size:11},hovertemplate:'<b>%{y}</b> (%{customdata[0]})<br>Residential change: %{customdata[1]:+.1f}%<extra></extra>'}],
+    L({margin:{l:8,r:8,t:6,b:6},yaxis:{automargin:true,tickfont:{color:INK,size:10}}}));
+
+  const mi=idx(sel.p3b);
+  const mt=Object.entries(D.councils).map(([s,o])=>{ const cs=Object.keys(o).filter(c=>GEO[c]); const v=cs.map(c=>mean(mi.map(i=>o[c].residential[i])));
+    return {type:'scattergeo',name:s,lat:cs.map(c=>GEO[c][0]),lon:cs.map(c=>GEO[c][1]),text:cs,customdata:v,
+      marker:{size:v.map(x=>Math.max(5,Math.min(24,4+Math.abs(x||0)*1.6))),color:SC[s],opacity:.85,line:{width:1,color:'#fff'}},
+      hovertemplate:'<b>%{text}</b><br>'+s+'<br>Residential change: %{customdata:+.1f}%<extra></extra>'}; });
+  plot('p3map',mt,L({margin:{l:0,r:0,t:0,b:0},geo:{scope:'world',resolution:50,projection:{type:'mercator'},lonaxis:{range:[112,155]},lataxis:{range:[-44,-10]},
+    showland:true,landcolor:'#f3f2f1',showocean:true,oceancolor:'#dbe9f6',showcountries:false,coastlinecolor:'#c8c6c4',showframe:false,bgcolor:'rgba(0,0,0,0)'}}));
+
+  const ia=idx(sel.p3b), byState=ST.map(s=>ia.reduce((t,i)=>t+D.states[s].cases[i],0));
+  kpi('k3n','k3g','k3t',short(byState.reduce((a,b)=>a+b,0)),'Covid cases · Residential change: '+pct(mean(ST.map(s=>mean(ia.map(i=>D.states[s].residential[i]))))),byState,ST.map(s=>ABBR[s]));
+}
+
+/* ---------- pages & tabs ---------- */
+const PAGES=[['p1','HOD NT',page1],['p2','Health Department',page2],['p3','Department of Tourism and Sport (NSW)',page3]];
+const tabs=document.getElementById('tabs');
+function show(k){
+  PAGES.forEach(([id],i)=>{document.getElementById(id).classList.toggle('on',i===k); tabs.children[i].setAttribute('aria-selected',i===k);});
+  PAGES[k][2]();
+  if(location.hash!=='#'+PAGES[k][0]) history.replaceState(null,'','#'+PAGES[k][0]);
+}
+PAGES.forEach(([id,name],i)=>{const b=document.createElement('button');b.setAttribute('role','tab');b.textContent=name;b.onclick=()=>show(i);tabs.appendChild(b);});
+slicer('p2sl1','p2a','Year',page2); slicer('p2sl2','p2b','Year (councils)',page2);
+slicer('p3sl1','p3a','Year',page3); slicer('p3sl2','p3b','Year (map and KPI)',page3);
+show(Math.max(0,PAGES.findIndex(p=>'#'+p[0]===location.hash)));
+}
+</script>
+</body>
+</html>
